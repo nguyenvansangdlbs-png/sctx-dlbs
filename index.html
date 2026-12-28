@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Hệ thống tự động xuất biểu mẫu SCTX - Điện lực Bình Sơn</title>
+  <!-- Thư viện đọc Excel SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: "Times New Roman", serif; background: #f4f6f9; margin: 0; padding: 20px; color: #111; }
+    .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header-app { border-bottom: 2px solid #0056b3; padding-bottom: 12px; margin-bottom: 20px; }
+    .header-app h2 { margin: 0; color: #0056b3; }
+    .upload-box { border: 2px dashed #0056b3; padding: 20px; text-align: center; background: #f0f6ff; border-radius: 6px; margin-bottom: 20px; }
+    .btn { background: #0056b3; color: #fff; border: none; padding: 10px 18px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 14px; margin: 4px; }
+    .btn-success { background: #198754; }
+    .btn-outline { background: #fff; color: #0056b3; border: 1px solid #0056b3; }
+    .tabs { margin-bottom: 16px; }
+    .doc-preview { border: 1px solid #ccc; padding: 30px 40px; background: #fff; min-height: 400px; line-height: 1.5; font-size: 13pt; }
+    .doc-header { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .doc-header td { text-align: center; vertical-align: top; border: none; width: 50%; }
+    table.data-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 11pt; }
+    table.data-table th, table.data-table td { border: 1px solid #000; padding: 6px; }
+    table.data-table th { background: #f2f2f2; text-align: center; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .hidden { display: none; }
+    @media print { .no-print { display: none; } .container { box-shadow: none; padding: 0; } .doc-preview { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-app no-print">
+    <h2>TỰ ĐỘNG XUẤT BIỂU MẪU SCTX - ĐIỆN LỰC BÌNH SƠN</h2>
+    <p>Tải lên file Excel khối lượng mẫu để tự động lập Tờ trình, Dự toán (Mới - Thu hồi) và Biên bản nghiệm thu chuẩn Nghị định 30/2020/NĐ-CP.</p>
+  </div>
+
+  <div class="upload-box no-print">
+    <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" />
+    <div style="margin-top: 10px;">
+      <button class="btn btn-outline" onclick="downloadTemplate()">Tải file Excel mẫu</button>
+    </div>
+  </div>
+
+  <div id="actionArea" class="hidden no-print">
+    <div class="tabs">
+      <button class="btn" onclick="renderForm('totrinh')">1. Tờ trình sửa chữa</button>
+      <button class="btn" onclick="renderForm('dutoan')">2. Bảng dự toán (Mới - Thu hồi)</button>
+      <button class="btn" onclick="renderForm('nghiemthu')">3. Biên bản nghiệm thu</button>
+      <button class="btn btn-success" onclick="exportToWord()">Tải về file Word (.doc)</button>
+      <button class="btn btn-outline" onclick="window.print()">In / Xuất PDF</button>
+    </div>
+  </div>
+
+  <div id="preview" class="doc-preview">
+    <p style="text-align:center; color:#666;">Vui lòng tải lên file Excel khối lượng mẫu để hệ thống tự động tạo biểu mẫu.</p>
+  </div>
+</div>
+
+<script>
+  let parsedRows = [];
+  let currentFormType = 'totrinh';
+
+  function fmtMoney(n) {
+    return (Number(n) || 0).toLocaleString('vi-VN');
+  }
+
+  function downloadTemplate() {
+    const ws = XLSX.utils.json_to_sheet([
+      {
+        STT: 1, Ma_Cong_Trinh: "QNPC.SCTX.2026_21.BS",
+        Ten_Hang_Muc: "Thay thế biển số cột và biển cấm trèo đường dây trung áp",
+        Xuat_Tuyen_TBA: "XT 472", Vi_Tri_Cot: "Vị trí 12 - 211",
+        Nam_Van_Hanh: 2014, Tinh_Trang_Tai_San: "Phai màu, gỉ sét, mất chữ",
+        Noi_Dung_Thay_The: "Thay thế 200 biển báo hư hỏng",
+        Ten_Vat_Tu: "Biển số cột đường dây trung áp 22kV",
+        DVT: "Cái", SL_Moi: 200, Don_Gia_Moi: 45000, SL_Thu_Hoi: 200, Don_Gia_Thu_Hoi: 0
+      },
+      {
+        STT: 2, Ma_Cong_Trinh: "QNPC.SCTX.2026_21.BS",
+        Ten_Hang_Muc: "Thay thế biển số cột và biển cấm trèo đường dây trung áp",
+        Xuat_Tuyen_TBA: "XT 472", Vi_Tri_Cot: "Vị trí 12 - 211",
+        Nam_Van_Hanh: 2014, Tinh_Trang_Tai_San: "Phai màu, gỉ sét, mất chữ",
+        Noi_Dung_Thay_The: "Thay thế 200 biển báo hư hỏng",
+        Ten_Vat_Tu: "Biển cấm trèo đường dây trung áp 22kV",
+        DVT: "Cái", SL_Moi: 200, Don_Gia_Moi: 65000, SL_Thu_Hoi: 200, Don_Gia_Thu_Hoi: 0
+      }
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Khoi_Luong_SCTX");
+    XLSX.writeFile(wb, "Mau_Khoi_Luong_SCTX_DLBS.xlsx");
+  }
+
+  document.getElementById('excelFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const data = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      parsedRows = XLSX.utils.sheet_to_json(firstSheet);
+      document.getElementById('actionArea').classList.remove('hidden');
+      renderForm('totrinh');
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function getHeaderHTML(soKyHieu) {
+    const today = new Date();
+    return `
+      <table class="doc-header">
+        <tr>
+          <td>
+            CÔNG TY ĐIỆN LỰC QUẢNG NGÃI<br>
+            <b>ĐIỆN LỰC BÌNH SƠN</b><br>
+            ────────<br>
+            Số: ${soKyHieu}
+          </td>
+          <td>
+            <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>
+            <b>Độc lập - Tự do - Hạnh phúc</b><br>
+            ──────────────<br>
+            <i>Bình Sơn, ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}</i>
+          </td>
+        </tr>
+      </table>`;
+  }
+
+  function renderForm(type) {
+    currentFormType = type;
+    if (!parsedRows.length) return;
+    const r0 = parsedRows[0];
+    const maCT = r0.Ma_Cong_Trinh || '[CẦN BỔ SUNG]';
+    const tenHM = r0.Ten_Hang_Muc || '[CẦN BỔ SUNG]';
+    const htmlEl = document.getElementById('preview');
+
+    let tongMoi = 0, tongThuHoi = 0;
+    parsedRows.forEach(r => {
+      tongMoi += (Number(r.SL_Moi) || 0) * (Number(r.Don_Gia_Moi) || 0);
+      tongThuHoi += (Number(r.SL_Thu_Hoi) || 0) * (Number(r.Don_Gia_Thu_Hoi) || 0);
+    });
+    const giaDuToan = tongMoi - tongThuHoi;
+
+    if (type === 'totrinh') {
+      let rowsHTML = parsedRows.map((r, i) => `
+        <tr>
+          <td class="text-center">${i + 1}</td>
+          <td>${r.Xuat_Tuyen_TBA || ''} - ${r.Vi_Tri_Cot || ''}</td>
+          <td class="text-center">${r.Nam_Van_Hanh || ''}</td>
+          <td>${r.Tinh_Trang_Tai_San || ''}</td>
+          <td>${r.Noi_Dung_Thay_The || ''}</td>
+        </tr>`).join('');
+
+      htmlEl.innerHTML = getHeaderHTML('[CẦN BỔ SUNG]/TTr-ĐLBS') + `
+        <h3 class="text-center">TỜ TRÌNH<br>V/v đề nghị phê duyệt sửa chữa thường xuyên: ${tenHM}</h3>
+        <p class="text-center"><b>Kính gửi:</b> Giám đốc Điện lực Bình Sơn</p>
+        <p>Căn cứ QCVN 25:2025/BCT, Văn bản số 3287/QNPC-KT ngày 28/03/2026 và Quyết định số 13351/QĐ-QNPC ngày 10/12/2026 của Công ty Điện lực Quảng Ngãi;</p>
+        <p>Qua kiểm tra thực tế lưới điện, Tổ Kế hoạch - Kỹ thuật báo cáo hiện trạng tài sản và đề nghị thay thế các hạng mục thuộc mã công trình <b>${maCT}</b> như sau:</p>
+        <table class="data-table">
+          <thead><tr><th>STT</th><th>Xuất tuyến / Vị trí</th><th>Năm vận hành</th><th>Tình trạng tài sản</th><th>Nội dung thay thế</th></tr></thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+        <p><b>Tổng giá trị dự toán đề nghị (Mới trừ Thu hồi): ${fmtMoney(giaDuToan)} đồng.</b></p>
+        <p>Kính trình Giám đốc Điện lực xem xét, phê duyệt./.</p>
+        <table class="doc-header" style="margin-top:30px;">
+          <tr><td><b>TỔ KẾ HOẠCH - KỸ THUẬT</b><br><br><br><i>Nguyễn Văn Sáng</i></td><td><b>TRƯỞNG ĐIỆN LỰC</b><br><br><br><i>Lê Thanh Tùng</i></td></tr>
+        </table>`;
+    } else if (type === 'dutoan') {
+      let rowsHTML = parsedRows.map((r, i) => {
+        const ttMoi = (Number(r.SL_Moi) || 0) * (Number(r.Don_Gia_Moi) || 0);
+        const ttTH = (Number(r.SL_Thu_Hoi) || 0) * (Number(r.Don_Gia_Thu_Hoi) || 0);
+        return `
+        <tr>
+          <td class="text-center">${i + 1}</td>
+          <td>${r.Ten_Vat_Tu || ''}</td>
+          <td class="text-center">${r.DVT || ''}</td>
+          <td class="text-center">${r.SL_Moi || 0}</td>
+          <td class="text-right">${fmtMoney(r.Don_Gia_Moi)}</td>
+          <td class="text-right">${fmtMoney(ttMoi)}</td>
+          <td class="text-center">${r.SL_Thu_Hoi || 0}</td>
+          <td class="text-right">${fmtMoney(r.Don_Gia_Thu_Hoi)}</td>
+          <td class="text-right">${fmtMoney(ttTH)}</td>
+          <td class="text-right"><b>${fmtMoney(ttMoi - ttTH)}</b></td>
+        </tr>`;
+      }).join('');
+
+      htmlEl.innerHTML = getHeaderHTML('[CẦN BỔ SUNG]/DT-ĐLBS') + `
+        <h3 class="text-center">BẢNG DỰ TOÁN VẬT TƯ SỬA CHỮA THƯỜNG XUYÊN<br>Công trình: ${tenHM} (${maCT})</h3>
+        <p><i>(Ghi chú: Công trình SCTX tự thực hiện không tính chi phí nhân công; giá trị dự toán = Thành tiền Mới trừ Thành tiền Thu hồi)</i></p>
+        <table class="data-table">
+          <thead>
+            <tr><th>STT</th><th>Tên vật tư, quy cách</th><th>ĐVT</th><th>SL Mới</th><th>ĐG Mới</th><th>TT Mới</th><th>SL Thu hồi</th><th>ĐG Thu hồi</th><th>TT Thu hồi</th><th>Dự toán</th></tr>
+          </thead>
+          <tbody>
+            ${rowsHTML}
+            <tr>
+              <td colspan="5" class="text-center"><b>TỔNG CỘNG (VNĐ)</b></td>
+              <td class="text-right"><b>${fmtMoney(tongMoi)}</b></td>
+              <td colspan="2"></td>
+              <td class="text-right"><b>${fmtMoney(tongThuHoi)}</b></td>
+              <td class="text-right"><b>${fmtMoney(giaDuToan)}</b></td>
+            </tr>
+          </tbody>
+        </table>`;
+    } else if (type === 'nghiemthu') {
+      let rowsHTML = parsedRows.map((r, i) => `
+        <tr>
+          <td class="text-center">${i + 1}</td>
+          <td>${r.Ten_Vat_Tu || ''}</td>
+          <td class="text-center">${r.DVT || ''}</td>
+          <td class="text-center">${r.SL_Moi || 0}</td>
+          <td class="text-center">${r.SL_Moi || 0}</td>
+          <td class="text-center">${r.SL_Thu_Hoi || 0}</td>
+          <td>Đạt yêu cầu kỹ thuật</td>
+        </tr>`).join('');
+
+      htmlEl.innerHTML = getHeaderHTML('[CẦN BỔ SUNG]/BBNT-ĐLBS') + `
+        <h3 class="text-center">BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH<br>Công trình: ${tenHM} (${maCT})</h3>
+        <p>Hôm nay, chúng tôi tiến hành nghiệm thu khối lượng thi công thực tế và đối chiếu vật tư thu hồi như sau:</p>
+        <table class="data-table">
+          <thead><tr><th>STT</th><th>Tên vật tư</th><th>ĐVT</th><th>KL Dự toán</th><th>KL Hoàn thành</th><th>KL Thu hồi</th><th>Đánh giá</th></tr></thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+        <table class="doc-header" style="margin-top:30px;">
+          <tr><td><b>ĐẠI DIỆN GIÁM SÁT / TỔ KHKT</b><br><br><br><i>Nguyễn Văn Sáng</i></td><td><b>TRƯỞNG ĐIỆN LỰC</b><br><br><br><i>Lê Thanh Tùng</i></td></tr>
+        </table>`;
+    }
+  }
+
+  function exportToWord() {
+    const content = document.getElementById('preview').innerHTML;
+    const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:'Times New Roman',serif;font-size:13pt;}table.data-table{border-collapse:collapse;width:100%;}table.data-table th,table.data-table td{border:1px solid #000;padding:5px;}table.doc-header{width:100%;border:none;}table.doc-header td{text-align:center;border:none;}</style></head><body>";
+    const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(header + content + "</body></html>");
+    const link = document.createElement("a");
+    link.href = source;
+    link.download = `Bieu_Mau_SCTX_${currentFormType}.doc`;
+    link.click();
+  }
+</script>
+</body>
+</html>
