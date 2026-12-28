@@ -1,3 +1,5 @@
+index.html
+100%
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -10,14 +12,17 @@
     .header-app { border-bottom: 2px solid #0056b3; padding-bottom: 10px; margin-bottom: 16px; }
     .header-app h2 { margin: 0; color: #0056b3; font-size: 20px; }
     .header-app p { margin: 4px 0 0; font-size: 13px; color: #444; }
-    .upload-box { border: 2px dashed #0056b3; padding: 16px; text-align: center; background: #f4f8ff; border-radius: 6px; margin-bottom: 16px; }
+    .upload-box { border: 2px dashed #0056b3; padding: 16px; text-align: center; background: #f4f8ff; border-radius: 6px; margin-bottom: 12px; }
+    .status-bar { font-size: 13px; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; display: none; font-family: Arial, sans-serif; }
+    .status-ok { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; display: block; }
+    .status-err { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; display: block; }
     .btn { background: #0056b3; color: #fff; border: none; padding: 7px 12px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 13px; margin: 3px 2px; }
     .btn:hover { opacity: 0.92; }
     .btn.active { background: #003a7a; outline: 2px solid #ffca2c; }
     .btn-success { background: #198754; }
     .btn-outline { background: #fff; color: #0056b3; border: 1px solid #0056b3; }
     .btn-group-title { font-size: 12px; font-weight: bold; color: #555; margin: 8px 0 4px; }
-    .doc-preview { border: 1px solid #bbb; padding: 28px 36px; background: #fff; min-height: 480px; line-height: 1.45; font-size: 13pt; overflow-x: auto; }
+    .doc-preview { border: 1px solid #bbb; padding: 28px 36px; background: #fff; min-height: 480px; line-height: 1.45; font-size: 13pt; overflow-x: auto; margin-top: 10px; }
     .bm-tag { text-align: right; font-weight: bold; font-size: 12pt; margin-bottom: 8px; }
     .doc-header { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11.5pt; table-layout: fixed; }
     .doc-header td { text-align: center; vertical-align: top; border: none; padding: 0 2px; }
@@ -62,6 +67,8 @@
     </div>
   </div>
 
+  <div id="statusBar" class="status-bar no-print"></div>
+
   <div id="actionArea" class="no-print">
     <div class="btn-group-title">CHỌN BIỂU MẪU CẦN XUẤT (BM.01 - BM.11):</div>
     <button class="btn" id="btn-bm01" onclick="renderForm('bm01')">BM.01: BB kiểm tra</button>
@@ -70,4 +77,335 @@
     <button class="btn" id="btn-bm04" onclick="renderForm('bm04')">BM.04: PL2 CP vật liệu</button>
     <button class="btn" id="btn-bm05" onclick="renderForm('bm05')">BM.05: QĐ duyệt DM</button>
     <button class="btn" id="btn-bm06" onclick="renderForm('bm06')">BM.06: PL kèm QĐ DM</button>
-    <button class="btn" id="btn-bm07" onclick="renderForm('bm07')">BM.07: PAKT - DT</
+    <button class="btn" id="btn-bm07" onclick="renderForm('bm07')">BM.07: PAKT - DT</button>
+    <button class="btn" id="btn-bm08" onclick="renderForm('bm08')">BM.08: QĐ duyệt PAKT</button>
+    <button class="btn" id="btn-bm09" onclick="renderForm('bm09')">BM.09: Xác định GT KLHT</button>
+    <button class="btn" id="btn-bm10" onclick="renderForm('bm10')">BM.10: QT Vật tư</button>
+    <button class="btn" id="btn-bm11" onclick="renderForm('bm11')">BM.11: Thanh lý HĐ</button>
+  </div>
+
+  <div id="preview" class="doc-preview"></div>
+</div>
+
+<script>
+  let parsedRows = [];
+  let currentFormType = 'bm01';
+
+  const defaultSample = [
+    {
+      STT: 1, Ma_Cong_Trinh: "QNPC.SCTX.2026_11.BS",
+      Ten_Cong_Trinh: "Thay biển tên thiết bị, bảng tên, bảng cấm trèo các TBA khu vực Bình Sơn tháng 11 năm 2026",
+      Ten_Hang_Muc: "TBA Bình Thạnh 1",
+      Ma_Tai_San: "1.21304212.0001416", Nam_Van_Hanh: 2003,
+      Dia_Diem: "Bình Sơn, Quảng Ngãi",
+      Tinh_Trang_Tai_San: "Biển tên thiết bị, bảng tên, bảng cấm trèo phai màu, hư hỏng",
+      Noi_Dung_Thay_The: "Thay thế biển tên thiết bị, bảng tên, bảng cấm trèo mới đúng quy cách",
+      Thoi_Gian_Du_Kien: "Tháng 11/2026",
+      Ma_Vat_Tu: "VT.BT01", Ten_Vat_Tu: "Biển tên TBA, bảng cấm trèo",
+      DVT: "Cái", SL_Moi: 10, Don_Gia_Moi: 55000, SL_Thu_Hoi: 10, Don_Gia_Thu_Hoi: 0,
+      Loai_VT: "VT mua mới", Ghi_Chu: "Đúng quy cách QNPC"
+    },
+    {
+      STT: 2, Ma_Cong_Trinh: "QNPC.SCTX.2026_11.BS",
+      Ten_Cong_Trinh: "Thay biển tên thiết bị, bảng tên, bảng cấm trèo các TBA khu vực Bình Sơn tháng 11 năm 2026",
+      Ten_Hang_Muc: "TBA Bình Thạnh 2",
+      Ma_Tai_San: "1.21304212.0001417", Nam_Van_Hanh: 2003,
+      Dia_Diem: "Bình Sơn, Quảng Ngãi",
+      Tinh_Trang_Tai_San: "Biển tên thiết bị, bảng tên, bảng cấm trèo phai màu, hư hỏng",
+      Noi_Dung_Thay_The: "Thay thế biển tên thiết bị, bảng tên, bảng cấm trèo mới đúng quy cách",
+      Thoi_Gian_Du_Kien: "Tháng 11/2026",
+      Ma_Vat_Tu: "VT.BT01", Ten_Vat_Tu: "Biển tên TBA, bảng cấm trèo",
+      DVT: "Cái", SL_Moi: 10, Don_Gia_Moi: 55000, SL_Thu_Hoi: 10, Don_Gia_Thu_Hoi: 0,
+      Loai_VT: "VT mua mới", Ghi_Chu: ""
+    },
+    {
+      STT: 3, Ma_Cong_Trinh: "QNPC.SCTX.2026_11.BS",
+      Ten_Cong_Trinh: "Thay biển tên thiết bị, bảng tên, bảng cấm trèo các TBA khu vực Bình Sơn tháng 11 năm 2026",
+      Ten_Hang_Muc: "TBA Bình Thạnh 3",
+      Ma_Tai_San: "1.21304226.0002124", Nam_Van_Hanh: 2001,
+      Dia_Diem: "Bình Sơn, Quảng Ngãi",
+      Tinh_Trang_Tai_San: "Biển tên thiết bị, bảng tên, bảng cấm trèo phai màu, hư hỏng",
+      Noi_Dung_Thay_The: "Thay thế biển tên thiết bị, bảng tên, bảng cấm trèo mới đúng quy cách",
+      Thoi_Gian_Du_Kien: "Tháng 11/2026",
+      Ma_Vat_Tu: "VT.BT01", Ten_Vat_Tu: "Biển tên TBA, bảng cấm trèo",
+      DVT: "Cái", SL_Moi: 10, Don_Gia_Moi: 55000, SL_Thu_Hoi: 10, Don_Gia_Thu_Hoi: 0,
+      Loai_VT: "VT mua mới", Ghi_Chu: ""
+    },
+    {
+      STT: 4, Ma_Cong_Trinh: "QNPC.SCTX.2026_11.BS",
+      Ten_Cong_Trinh: "Thay biển tên thiết bị, bảng tên, bảng cấm trèo các TBA khu vực Bình Sơn tháng 11 năm 2026",
+      Ten_Hang_Muc: "TBA Bình Thạnh 5",
+      Ma_Tai_San: "1.21304210.0001100", Nam_Van_Hanh: 2001,
+      Dia_Diem: "Bình Sơn, Quảng Ngãi",
+      Tinh_Trang_Tai_San: "Biển tên thiết bị, bảng tên, bảng cấm trèo phai màu, hư hỏng",
+      Noi_Dung_Thay_The: "Thay thế biển tên thiết bị, bảng tên, bảng cấm trèo mới đúng quy cách",
+      Thoi_Gian_Du_Kien: "Tháng 11/2026",
+      Ma_Vat_Tu: "VT.BT01", Ten_Vat_Tu: "Biển tên TBA, bảng cấm trèo",
+      DVT: "Cái", SL_Moi: 10, Don_Gia_Moi: 55000, SL_Thu_Hoi: 10, Don_Gia_Thu_Hoi: 0,
+      Loai_VT: "VT mua mới", Ghi_Chu: ""
+    }
+  ];
+
+  function showStatus(msg, isError) {
+    const bar = document.getElementById('statusBar');
+    bar.textContent = msg;
+    bar.className = 'status-bar no-print ' + (isError ? 'status-err' : 'status-ok');
+  }
+
+  function fmtMoney(n) { return (Math.round(Number(n) || 0)).toLocaleString('vi-VN'); }
+
+  function docSoTien(so) {
+    so = Math.round(Number(so) || 0);
+    if (so === 0) return "Không đồng";
+    const chu = ["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
+    function doc3(n) {
+      let tr = Math.floor(n/100), ch = Math.floor((n%100)/10), dv = n%10, s = "";
+      if (tr > 0) { s += chu[tr] + " trăm"; if (ch === 0 && dv > 0) s += " linh"; }
+      if (ch > 1) { s += " " + chu[ch] + " mươi"; if (dv === 1) s += " mốt"; else if (dv === 5) s += " lăm"; else if (dv > 0) s += " " + chu[dv]; }
+      else if (ch === 1) { s += " mười"; if (dv === 5) s += " lăm"; else if (dv > 0) s += " " + chu[dv]; }
+      else if (dv > 0) { s += " " + chu[dv]; }
+      return s.trim();
+    }
+    const hang = ["", " nghìn", " triệu", " tỷ"];
+    let i = 0, kq = "";
+    while (so > 0 && i < hang.length) {
+      let blk = so % 1000;
+      if (blk > 0) kq = doc3(blk) + hang[i] + " " + kq;
+      so = Math.floor(so / 1000);
+      i++;
+    }
+    kq = kq.trim();
+    return kq.charAt(0).toUpperCase() + kq.slice(1) + " đồng chẵn./.";
+  }
+
+  function downloadTemplate() {
+    if (typeof XLSX === 'undefined') {
+      showStatus("Lỗi: Chưa tải được thư viện đọc Excel (do mất mạng hoặc trình duyệt chặn CDN).", true);
+      return;
+    }
+    const ws = XLSX.utils.json_to_sheet(defaultSample);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Khoi_Luong_SCTX");
+    XLSX.writeFile(wb, "Mau_Khoi_Luong_SCTX_DLBS_CoMTS.xlsx");
+    showStatus("Đã tải xuống file Excel mẫu: Mau_Khoi_Luong_SCTX_DLBS_CoMTS.xlsx", false);
+  }
+
+  document.getElementById('excelFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') {
+      showStatus("Lỗi: Trình duyệt chưa tải được thư viện XLSX. Vui lòng kiểm tra kết nối mạng và nhấn Ctrl+F5.", true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const sheetName = wb.SheetNames[0];
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        if (!rows || rows.length === 0) {
+          showStatus("File Excel không có dòng dữ liệu nào!", true);
+          return;
+        }
+        parsedRows = rows;
+        showStatus(`Đã đọc thành công ${rows.length} dòng dữ liệu từ file "${file.name}" (Sheet: ${sheetName}).`, false);
+        renderForm(currentFormType || 'bm01');
+      } catch (err) {
+        showStatus("Không đọc được file Excel: " + err.message, true);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function getHeader(leftLine1, leftLine2, leftLine3, soKyHieu, placeDate) {
+    return `
+      <table class="doc-header">
+        <tr>
+          <td class="col-left">
+            <div class="nowrap">${leftLine1}</div>
+            <div class="nowrap">${leftLine2}</div>
+            <div class="nowrap"><b>${leftLine3}</b></div>
+            <div class="line-short"></div>
+            ${soKyHieu ? `<div>Số: ${soKyHieu}</div>` : ''}
+          </td>
+          <td class="col-right">
+            <div class="nowrap"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></div>
+            <div class="nowrap"><b>Độc lập - Tự do - Hạnh phúc</b></div>
+            <div class="line-full"></div>
+            ${placeDate ? `<div style="margin-top:4px;"><i>${placeDate}</i></div>` : ''}
+          </td>
+        </tr>
+      </table>`;
+  }
+
+  function renderForm(type) {
+    currentFormType = type;
+    document.querySelectorAll('#actionArea .btn').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.getElementById('btn-' + type);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    const rows = parsedRows.length ? parsedRows : defaultSample;
+    const r0 = rows[0];
+    const maCT = r0.Ma_Cong_Trinh || '[CẦN BỔ SUNG]';
+    const tenCT = r0.Ten_Cong_Trinh || r0.Ten_Hang_Muc || '[CẦN BỔ SUNG]';
+    const diaDiem = r0.Dia_Diem || 'Bình Sơn, Quảng Ngãi';
+    const thoiGian = r0.Thoi_Gian_Du_Kien || '[CẦN BỔ SUNG]';
+    const today = new Date();
+    const ngay = today.getDate();
+    const thang = today.getMonth() + 1;
+    const nam = today.getFullYear();
+
+    let tongMoi = 0, tongTH = 0;
+    rows.forEach(r => {
+      tongMoi += (Number(r.SL_Moi) || 0) * (Number(r.Don_Gia_Moi) || 0);
+      tongTH += (Number(r.SL_Thu_Hoi) || 0) * (Number(r.Don_Gia_Thu_Hoi) || 0);
+    });
+    const giaDuToan = tongMoi - tongTH;
+
+    const uniqueHM = [];
+    const seen = new Set();
+    rows.forEach(r => {
+      const k = (r.Ten_Hang_Muc || '') + '|' + (r.Ma_Tai_San || '');
+      if (!seen.has(k)) { seen.add(k); uniqueHM.push(r); }
+    });
+
+    const preview = document.getElementById('preview');
+    let html = '';
+
+    if (type === 'bm01') {
+      const mtsListHTML = uniqueHM.map(h =>
+        `<div style="margin:2px 0;">- ${h.Ten_Hang_Muc || ''} MTS: ${h.Ma_Tai_San || '[CẦN BỔ SUNG]'}, vận hành năm ${h.Nam_Van_Hanh || '[CẦN BỔ SUNG]'}.</div>`
+      ).join('');
+      const deXuatHTML = uniqueHM.map(h =>
+        `<div style="margin:2px 0;">- ${h.Ten_Hang_Muc || ''}: ${h.Noi_Dung_Thay_The || ''}</div>`
+      ).join('');
+
+      html = `<div class="bm-tag">Biểu mẫu BM.01-SCTX</div>` +
+        getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '', '') +
+        `<div class="page-title">Biên bản kiểm tra hiện trạng và đề xuất phương án SCTX tháng ${thang} năm ${nam}</div>
+        <div class="line-title"></div>
+        <p class="indent">Tên công trình: ${tenCT}</p>
+        <p class="indent">Hôm nay, ngày ${ngay} tháng ${thang} năm ${nam}.</p>
+        <p class="indent">Tại hiện trường chúng tôi gồm có:</p>
+        <table class="member-table">
+          <tr><td style="width:46%;">1. Ông: Lê Xuân Bảo</td><td>Chức vụ: Phó trưởng Điện lực.</td></tr>
+          <tr><td>2. Ông: Nguyễn Văn Sáng</td><td>Chức vụ: ToP Tổ KHKT</td></tr>
+          <tr><td>3. Ông: Võ Minh Thành</td><td>Chức vụ: ToT QLVH</td></tr>
+        </table>
+        <p class="indent">Đã tiến hành khảo sát thực tế hiện trạng các đường dây trung hạ áp và TBA khu vực Bình Sơn và thống nhất những nội dung sau:</p>
+        <p style="margin:6px 0 2px;"><b>I. Hiện Trạng:</b></p>
+        <p style="margin:2px 0 4px 14px;">a. Mã tài sản theo sổ sách kế toán:</p>
+        <div style="margin-left:14px;">${mtsListHTML}</div>
+        <p style="margin:8px 0 2px;"><b>II. Kiến nghị, đề xuất nội dung phương án sửa chữa thường xuyên (SCTX):</b></p>
+        <div style="margin-left:14px;">${deXuatHTML}</div>
+        <p class="indent" style="margin-top:8px;">Biên bản đã được các thành viên thống nhất với các nội dung nêu trên.</p>
+        <table class="sign-table">
+          <tr><td><b>THÀNH VIÊN THAM GIA</b><br><br><br><i>Nguyễn Văn Sáng - Võ Minh Thành</i></td><td><b>TRƯỞNG ĐƠN VỊ</b><br><i>(Đơn vị quản lý TSCĐ)</i><br><br><br><b>Lê Xuân Bảo</b></td></tr>
+        </table>`;
+    }
+    else if (type === 'bm02') {
+      html = `<div class="bm-tag">Biểu mẫu BM.02-SCTX</div>` +
+        getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '[CẦN BỔ SUNG]/TTr-ĐLBS', `Bình Sơn, ngày ${ngay} tháng ${thang} năm ${nam}`) +
+        `<div class="page-title">TỜ TRÌNH</div><div class="sub-title">Về việc đăng ký danh mục sửa chữa thường xuyên</div>
+        <p class="text-center"><b>Kính gửi:</b> Giám đốc Công ty Điện lực Quảng Ngãi.</p>
+        <p class="indent">Căn cứ văn bản hướng dẫn thực hiện công tác sửa chữa thường xuyên, sửa chữa lớn tài sản cố định trong Công ty Điện lực Quảng Ngãi;</p>
+        <p class="indent">Căn cứ Biên bản kiểm tra hiện trạng và đề xuất phương án sửa chữa thường xuyên ngày ${ngay}/${thang}/${nam};</p>
+        <p class="indent">Điện lực Bình Sơn đăng ký danh mục công trình sửa chữa thường xuyên <b>${tenCT}</b> như Phụ lục kèm theo.</p>
+        <p class="indent">Kính đề nghị Giám đốc Công ty xem xét phê duyệt.</p>
+        <p class="italic-center">(Gửi kèm các Biên bản kiểm tra hiện trạng và đề xuất phương án SCTX)</p>
+        <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Như trên;<br>- Lưu: VT, KHKT.</td><td><b>TRƯỞNG ĐƠN VỊ</b><br><i>(Ký tên và đóng dấu)</i><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
+    }
+    else if (type === 'bm03') {
+      const trs = uniqueHM.map((h, i) => `<tr>
+        <td class="text-center">${i+1}</td><td>${h.Ten_Hang_Muc}</td>
+        <td class="text-center">${h.Ma_Tai_San || ''}</td><td>${h.Tinh_Trang_Tai_San || ''}</td>
+        <td>${h.Noi_Dung_Thay_The || ''}</td><td class="text-right">${(((Number(h.SL_Moi)||0)*(Number(h.Don_Gia_Moi)||0) - (Number(h.SL_Thu_Hoi)||0)*(Number(h.Don_Gia_Thu_Hoi)||0))/1000000).toFixed(2)}</td>
+        <td class="text-center">${h.Thoi_Gian_Du_Kien || ''}</td><td>${h.Ghi_Chu || ''}</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.03-SCTX</div>
+        <div class="sub-title">Phụ lục 1<br>DANH MỤC CÁC CÔNG TRÌNH SỬA CHỮA THƯỜNG XUYÊN NĂM ${nam}</div>
+        <table class="data-table"><thead><tr><th>TT</th><th>Danh mục công trình / Hạng mục</th><th>Mã tài sản</th><th>Tình trạng kỹ thuật</th><th>Nội dung sửa chữa</th><th>Giá trị khái toán (tr.đ)</th><th>Thời gian dự kiến</th><th>Ghi chú</th></tr></thead><tbody>${trs}</tbody></table>`;
+    }
+    else if (type === 'bm04') {
+      const trMoi = rows.map(r => `<tr><td></td><td>- ${r.Ten_Hang_Muc ? r.Ten_Hang_Muc + ': ' : ''}${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Moi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td><td>${r.Loai_VT || 'VT mua mới'}</td></tr>`).join('');
+      const trTH = rows.map(r => `<tr><td></td><td>- ${r.Ten_Hang_Muc ? r.Ten_Hang_Muc + ': ' : ''}${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Thu_Hoi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Thu_Hoi)||0)*(Number(r.Don_Gia_Thu_Hoi)||0))}</td><td>Thu hồi nhập kho</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.04-SCTX</div>
+        <div class="sub-title">Phụ lục 2<br>BẢNG TÍNH CHI PHÍ VẬT LIỆU</div>
+        <table class="data-table"><thead><tr><th>TT</th><th>NỘI DUNG CHI PHÍ</th><th>ĐVT</th><th>SL</th><th>ĐƠN GIÁ</th><th>THÀNH TIỀN</th><th>GHI CHÚ</th></tr></thead><tbody>
+        <tr><td class="text-center"><b>1</b></td><td colspan="4"><b>Vật tư thay thế (Mới)</b></td><td class="text-right"><b>${fmtMoney(tongMoi)}</b></td><td></td></tr>${trMoi}
+        <tr><td class="text-center"><b>2</b></td><td colspan="4"><b>Vật tư thu hồi</b></td><td class="text-right"><b>${fmtMoney(tongTH)}</b></td><td></td></tr>${trTH}
+        <tr><td></td><td colspan="4"><b>TỔNG GIÁ TRỊ DỰ TOÁN (MỚI - THU HỒI)</b></td><td class="text-right"><b>${fmtMoney(giaDuToan)}</b></td><td>Không tính NC</td></tr>
+        </tbody></table>`;
+    }
+    else if (type === 'bm05') {
+      html = `<div class="bm-tag">Biểu mẫu BM.05-SCTX</div>` +
+        getHeader('TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG', 'CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', '[CẦN BỔ SUNG]/QĐ-QNPC', `Quảng Ngãi, ngày ... tháng ... năm ${nam}`) +
+        `<div class="page-title">QUYẾT ĐỊNH</div><div class="sub-title">Về việc phê duyệt danh mục sửa chữa thường xuyên năm ${nam}</div>
+        <p><b>Điều 1.</b> Phê duyệt danh mục SCTX: <b>${tenCT}</b>. Giá trị khái toán: <b>${fmtMoney(giaDuToan)} đồng</b>.</p>
+        <p><b>Điều 2.</b> Điện lực Bình Sơn tổ chức thực hiện trong thời gian: ${thoiGian}.</p>
+        <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Như Điều 2;<br>- Lưu: VT, KT.</td><td><b>GIÁM ĐỐC</b><br><br><br>[CẦN BỔ SUNG]</td></tr></table>`;
+    }
+    else if (type === 'bm06') {
+      const trs = uniqueHM.map((h, i) => `<tr><td class="text-center">${i+1}</td><td>${h.Ten_Hang_Muc}</td><td class="text-center">${h.Ma_Tai_San || ''}</td><td>${h.Noi_Dung_Thay_The || ''}</td><td class="text-right">${(((Number(h.SL_Moi)||0)*(Number(h.Don_Gia_Moi)||0) - (Number(h.SL_Thu_Hoi)||0)*(Number(h.Don_Gia_Thu_Hoi)||0))/1000000).toFixed(2)}</td><td class="text-center">${h.Thoi_Gian_Du_Kien || ''}</td><td>${maCT}</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.06-SCTX</div><div class="sub-title">Phụ lục 1: DANH MỤC CÔNG TRÌNH SCTX NĂM ${nam} - ĐIỆN LỰC BÌNH SƠN</div>
+        <table class="data-table"><thead><tr><th>TT</th><th>Hạng mục</th><th>Mã tài sản</th><th>Nội dung sửa chữa</th><th>Giá trị khái toán (tr.đ)</th><th>Thời gian</th><th>Mã CT</th></tr></thead><tbody>${trs}</tbody></table>`;
+    }
+    else if (type === 'bm07') {
+      const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td>${r.Ten_Hang_Muc || ''}</td><td class="text-center">${r.Ma_Tai_San || ''}</td><td>${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.07-SCTX</div>
+        <div class="page-title">PHƯƠNG ÁN KỸ THUẬT - DỰ TOÁN SCTX</div>
+        <div class="sub-title">Công trình: ${tenCT}<br><i>(Mã CT: ${maCT})</i></div>
+        <p class="text-center"><b>Giá trị dự toán: ${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>)</p>
+        <table class="data-table"><thead><tr><th>TT</th><th>Hạng mục</th><th>Mã tài sản</th><th>Tên vật tư</th><th>ĐVT</th><th>SL Mới</th><th>SL Thu hồi</th></tr></thead><tbody>${trs}</tbody></table>`;
+    }
+    else if (type === 'bm08') {
+      html = `<div class="bm-tag">Biểu mẫu BM.08-SCTX</div>` +
+        getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '[CẦN BỔ SUNG]/QĐ-ĐLBS', `Bình Sơn, ngày ${ngay} tháng ${thang} năm ${nam}`) +
+        `<div class="page-title">QUYẾT ĐỊNH</div><div class="sub-title">Về việc phê duyệt PAKT - Dự toán SCTX: ${tenCT}</div>
+        <p><b>Điều 1.</b> Phê duyệt PAKT công trình <b>${tenCT}</b> (Mã CT: ${maCT}).<br>
+        <b>Điều 2.</b> Giá trị dự toán (Mới - Thu hồi): <b>${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>).<br>
+        - Vật tư mới: ${fmtMoney(tongMoi)} đồng | Vật tư thu hồi: ${fmtMoney(tongTH)} đồng | Nhân công: 0 đồng.</p>
+        <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Lưu: VT, KHKT.</td><td><b>TRƯỞNG ĐƠN VỊ</b><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
+    }
+    else if (type === 'bm09') {
+      const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td>${r.Ten_Hang_Muc || ''} - ${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Moi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.09-SCTX</div><div class="sub-title">BẢNG XÁC ĐỊNH GIÁ TRỊ KHỐI LƯỢNG CÔNG VIỆC HOÀN THÀNH</div>
+        <table class="data-table"><thead><tr><th>TT</th><th>Nội dung / vật tư</th><th>ĐVT</th><th>KL Dự toán</th><th>KL Hoàn thành</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${trs}
+        <tr><td colspan="6" class="text-center"><b>TỔNG CỘNG (MỚI)</b></td><td class="text-right"><b>${fmtMoney(tongMoi)}</b></td></tr></tbody></table>
+        <p><b>Giá trị quyết toán (trừ thu hồi ${fmtMoney(tongTH)} đồng): ${fmtMoney(giaDuToan)} đồng.</b></p>`;
+    }
+    else if (type === 'bm10') {
+      const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td class="text-center">${r.Ma_Vat_Tu || ''}</td><td>${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td><td class="text-right">${fmtMoney((Number(r.SL_Thu_Hoi)||0)*(Number(r.Don_Gia_Thu_Hoi)||0))}</td></tr>`).join('');
+      html = `<div class="bm-tag">Biểu mẫu BM.10-SCTX</div><div class="sub-title">BẢNG QUYẾT TOÁN VẬT TƯ - THÁNG ${thang} NĂM ${nam}</div>
+        <table class="data-table"><thead><tr><th>TT</th><th>Mã VT</th><th>Tên vật tư</th><th>ĐVT</th><th>SL Xuất</th><th>TT Xuất</th><th>SL Thu hồi</th><th>TT Thu hồi</th></tr></thead><tbody>${trs}</tbody></table>`;
+    }
+    else if (type === 'bm11') {
+      html = `<div class="bm-tag">Biểu mẫu BM.11-SCTX</div><div class="page-title">THANH LÝ HỢP ĐỒNG</div>
+        <div class="sub-title">Công trình: ${tenCT} (${maCT})</div>
+        <p>Giá trị quyết toán: <b>${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>).</p>
+        <table class="sign-table"><tr><td><b>ĐẠI DIỆN BÊN B</b><br><br><br>[CẦN BỔ SUNG]</td><td><b>ĐẠI DIỆN BÊN A</b><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
+    }
+
+    preview.innerHTML = html;
+  }
+
+  function exportToWord() {
+    const content = document.getElementById('preview').innerHTML;
+    const isLandscape = (currentFormType === 'bm03' || currentFormType === 'bm06' || currentFormType === 'bm09' || currentFormType === 'bm10');
+    const pageCSS = isLandscape
+      ? '@page Section1 { size: 297mm 210mm; margin: 15mm 15mm 15mm 20mm; mso-page-orientation: landscape; } div.Section1 { page: Section1; }'
+      : '@page Section1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; } div.Section1 { page: Section1; }';
+    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>${pageCSS} body{font-family:'Times New Roman',serif;font-size:13pt;line-height:1.35;} table.data-table{border-collapse:collapse;width:100%;font-size:10.5pt;} table.data-table th,table.data-table td{border:1px solid #000;padding:4px;} table.doc-header,table.sign-table,table.member-table{width:100%;border:none;border-collapse:collapse;} table.doc-header td,table.sign-table td{text-align:center;border:none;vertical-align:top;} table.member-table td{border:none;text-align:left;padding:2px 4px;} table.sign-table td.left{text-align:left;} .bm-tag{text-align:right;font-weight:bold;} .page-title{text-align:center;font-weight:bold;font-size:13.5pt;} .sub-title{text-align:center;font-weight:bold;} .italic-center{text-align:center;font-style:italic;} .nowrap{white-space:nowrap;} .line-short{width:42%;border-bottom:1px solid #000;margin:2px auto 4px;height:1px;} .line-full{width:60%;border-bottom:1px solid #000;margin:2px auto 4px;height:1px;} .line-title{width:32%;border-bottom:1px solid #000;margin:3px auto 10px;height:1px;} .indent{text-indent:28px;} .text-right{text-align:right;} .text-center{text-align:center;}</style></head><body><div class='Section1'>`;
+    const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(header + content + '</div></body></html>');
+    const link = document.createElement('a');
+    link.href = source;
+    link.download = `${currentFormType.toUpperCase()}_SCTX_DLBS.doc`;
+    link.click();
+  }
+
+  renderForm('bm01');
+</script>
+</body>
+</html>
+Đang hiển thị index.html.
