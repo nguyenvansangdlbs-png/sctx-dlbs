@@ -1,5 +1,3 @@
-index.html
-100%
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -20,6 +18,7 @@ index.html
     .btn:hover { opacity: 0.92; }
     .btn.active { background: #003a7a; outline: 2px solid #ffca2c; }
     .btn-success { background: #198754; }
+    .btn-warning { background: #d97706; font-weight: bold; }
     .btn-outline { background: #fff; color: #0056b3; border: 1px solid #0056b3; }
     .btn-group-title { font-size: 12px; font-weight: bold; color: #555; margin: 8px 0 4px; }
     .doc-preview { border: 1px solid #bbb; padding: 28px 36px; background: #fff; min-height: 480px; line-height: 1.45; font-size: 13pt; overflow-x: auto; margin-top: 10px; }
@@ -63,6 +62,7 @@ index.html
     <div style="margin-top: 8px;">
       <button class="btn btn-outline" onclick="downloadTemplate()">Tải file Excel mẫu (có Mã tài sản)</button>
       <button class="btn btn-success" onclick="exportToWord()">Tải biểu mẫu đang xem (.doc)</button>
+      <button class="btn btn-warning" onclick="exportAllFormsToWord()">Xuất trọn bộ 11 biểu mẫu (.doc)</button>
       <button class="btn btn-outline" onclick="window.print()">In / Xuất PDF</button>
     </div>
   </div>
@@ -90,6 +90,8 @@ index.html
 <script>
   let parsedRows = [];
   let currentFormType = 'bm01';
+  const ALL_FORMS = ['bm01', 'bm02', 'bm03', 'bm04', 'bm05', 'bm06', 'bm07', 'bm08', 'bm09', 'bm10', 'bm11'];
+  const LANDSCAPE_FORMS = ['bm03', 'bm06', 'bm09', 'bm10'];
 
   const defaultSample = [
     {
@@ -240,12 +242,8 @@ index.html
       </table>`;
   }
 
-  function renderForm(type) {
-    currentFormType = type;
-    document.querySelectorAll('#actionArea .btn').forEach(b => b.classList.remove('active'));
-    const activeBtn = document.getElementById('btn-' + type);
-    if (activeBtn) activeBtn.classList.add('active');
-
+  // Hàm sinh HTML cho từng biểu mẫu (dùng chung cho cả Xem trước và Xuất gộp 11 BM)
+  function generateFormHTML(type) {
     const rows = parsedRows.length ? parsedRows : defaultSample;
     const r0 = rows[0];
     const maCT = r0.Ma_Cong_Trinh || '[CẦN BỔ SUNG]';
@@ -271,9 +269,6 @@ index.html
       if (!seen.has(k)) { seen.add(k); uniqueHM.push(r); }
     });
 
-    const preview = document.getElementById('preview');
-    let html = '';
-
     if (type === 'bm01') {
       const mtsListHTML = uniqueHM.map(h =>
         `<div style="margin:2px 0;">- ${h.Ten_Hang_Muc || ''} MTS: ${h.Ma_Tai_San || '[CẦN BỔ SUNG]'}, vận hành năm ${h.Nam_Van_Hanh || '[CẦN BỔ SUNG]'}.</div>`
@@ -282,7 +277,7 @@ index.html
         `<div style="margin:2px 0;">- ${h.Ten_Hang_Muc || ''}: ${h.Noi_Dung_Thay_The || ''}</div>`
       ).join('');
 
-      html = `<div class="bm-tag">Biểu mẫu BM.01-SCTX</div>` +
+      return `<div class="bm-tag">Biểu mẫu BM.01-SCTX</div>` +
         getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '', '') +
         `<div class="page-title">Biên bản kiểm tra hiện trạng và đề xuất phương án SCTX tháng ${thang} năm ${nam}</div>
         <div class="line-title"></div>
@@ -305,8 +300,8 @@ index.html
           <tr><td><b>THÀNH VIÊN THAM GIA</b><br><br><br><i>Nguyễn Văn Sáng - Võ Minh Thành</i></td><td><b>TRƯỞNG ĐƠN VỊ</b><br><i>(Đơn vị quản lý TSCĐ)</i><br><br><br><b>Lê Xuân Bảo</b></td></tr>
         </table>`;
     }
-    else if (type === 'bm02') {
-      html = `<div class="bm-tag">Biểu mẫu BM.02-SCTX</div>` +
+    if (type === 'bm02') {
+      return `<div class="bm-tag">Biểu mẫu BM.02-SCTX</div>` +
         getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '[CẦN BỔ SUNG]/TTr-ĐLBS', `Bình Sơn, ngày ${ngay} tháng ${thang} năm ${nam}`) +
         `<div class="page-title">TỜ TRÌNH</div><div class="sub-title">Về việc đăng ký danh mục sửa chữa thường xuyên</div>
         <p class="text-center"><b>Kính gửi:</b> Giám đốc Công ty Điện lực Quảng Ngãi.</p>
@@ -317,20 +312,20 @@ index.html
         <p class="italic-center">(Gửi kèm các Biên bản kiểm tra hiện trạng và đề xuất phương án SCTX)</p>
         <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Như trên;<br>- Lưu: VT, KHKT.</td><td><b>TRƯỞNG ĐƠN VỊ</b><br><i>(Ký tên và đóng dấu)</i><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
     }
-    else if (type === 'bm03') {
+    if (type === 'bm03') {
       const trs = uniqueHM.map((h, i) => `<tr>
         <td class="text-center">${i+1}</td><td>${h.Ten_Hang_Muc}</td>
         <td class="text-center">${h.Ma_Tai_San || ''}</td><td>${h.Tinh_Trang_Tai_San || ''}</td>
         <td>${h.Noi_Dung_Thay_The || ''}</td><td class="text-right">${(((Number(h.SL_Moi)||0)*(Number(h.Don_Gia_Moi)||0) - (Number(h.SL_Thu_Hoi)||0)*(Number(h.Don_Gia_Thu_Hoi)||0))/1000000).toFixed(2)}</td>
         <td class="text-center">${h.Thoi_Gian_Du_Kien || ''}</td><td>${h.Ghi_Chu || ''}</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.03-SCTX</div>
+      return `<div class="bm-tag">Biểu mẫu BM.03-SCTX</div>
         <div class="sub-title">Phụ lục 1<br>DANH MỤC CÁC CÔNG TRÌNH SỬA CHỮA THƯỜNG XUYÊN NĂM ${nam}</div>
         <table class="data-table"><thead><tr><th>TT</th><th>Danh mục công trình / Hạng mục</th><th>Mã tài sản</th><th>Tình trạng kỹ thuật</th><th>Nội dung sửa chữa</th><th>Giá trị khái toán (tr.đ)</th><th>Thời gian dự kiến</th><th>Ghi chú</th></tr></thead><tbody>${trs}</tbody></table>`;
     }
-    else if (type === 'bm04') {
+    if (type === 'bm04') {
       const trMoi = rows.map(r => `<tr><td></td><td>- ${r.Ten_Hang_Muc ? r.Ten_Hang_Muc + ': ' : ''}${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Moi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td><td>${r.Loai_VT || 'VT mua mới'}</td></tr>`).join('');
       const trTH = rows.map(r => `<tr><td></td><td>- ${r.Ten_Hang_Muc ? r.Ten_Hang_Muc + ': ' : ''}${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Thu_Hoi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Thu_Hoi)||0)*(Number(r.Don_Gia_Thu_Hoi)||0))}</td><td>Thu hồi nhập kho</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.04-SCTX</div>
+      return `<div class="bm-tag">Biểu mẫu BM.04-SCTX</div>
         <div class="sub-title">Phụ lục 2<br>BẢNG TÍNH CHI PHÍ VẬT LIỆU</div>
         <table class="data-table"><thead><tr><th>TT</th><th>NỘI DUNG CHI PHÍ</th><th>ĐVT</th><th>SL</th><th>ĐƠN GIÁ</th><th>THÀNH TIỀN</th><th>GHI CHÚ</th></tr></thead><tbody>
         <tr><td class="text-center"><b>1</b></td><td colspan="4"><b>Vật tư thay thế (Mới)</b></td><td class="text-right"><b>${fmtMoney(tongMoi)}</b></td><td></td></tr>${trMoi}
@@ -338,65 +333,96 @@ index.html
         <tr><td></td><td colspan="4"><b>TỔNG GIÁ TRỊ DỰ TOÁN (MỚI - THU HỒI)</b></td><td class="text-right"><b>${fmtMoney(giaDuToan)}</b></td><td>Không tính NC</td></tr>
         </tbody></table>`;
     }
-    else if (type === 'bm05') {
-      html = `<div class="bm-tag">Biểu mẫu BM.05-SCTX</div>` +
+    if (type === 'bm05') {
+      return `<div class="bm-tag">Biểu mẫu BM.05-SCTX</div>` +
         getHeader('TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG', 'CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', '[CẦN BỔ SUNG]/QĐ-QNPC', `Quảng Ngãi, ngày ... tháng ... năm ${nam}`) +
         `<div class="page-title">QUYẾT ĐỊNH</div><div class="sub-title">Về việc phê duyệt danh mục sửa chữa thường xuyên năm ${nam}</div>
         <p><b>Điều 1.</b> Phê duyệt danh mục SCTX: <b>${tenCT}</b>. Giá trị khái toán: <b>${fmtMoney(giaDuToan)} đồng</b>.</p>
         <p><b>Điều 2.</b> Điện lực Bình Sơn tổ chức thực hiện trong thời gian: ${thoiGian}.</p>
         <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Như Điều 2;<br>- Lưu: VT, KT.</td><td><b>GIÁM ĐỐC</b><br><br><br>[CẦN BỔ SUNG]</td></tr></table>`;
     }
-    else if (type === 'bm06') {
+    if (type === 'bm06') {
       const trs = uniqueHM.map((h, i) => `<tr><td class="text-center">${i+1}</td><td>${h.Ten_Hang_Muc}</td><td class="text-center">${h.Ma_Tai_San || ''}</td><td>${h.Noi_Dung_Thay_The || ''}</td><td class="text-right">${(((Number(h.SL_Moi)||0)*(Number(h.Don_Gia_Moi)||0) - (Number(h.SL_Thu_Hoi)||0)*(Number(h.Don_Gia_Thu_Hoi)||0))/1000000).toFixed(2)}</td><td class="text-center">${h.Thoi_Gian_Du_Kien || ''}</td><td>${maCT}</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.06-SCTX</div><div class="sub-title">Phụ lục 1: DANH MỤC CÔNG TRÌNH SCTX NĂM ${nam} - ĐIỆN LỰC BÌNH SƠN</div>
+      return `<div class="bm-tag">Biểu mẫu BM.06-SCTX</div><div class="sub-title">Phụ lục 1: DANH MỤC CÔNG TRÌNH SCTX NĂM ${nam} - ĐIỆN LỰC BÌNH SƠN</div>
         <table class="data-table"><thead><tr><th>TT</th><th>Hạng mục</th><th>Mã tài sản</th><th>Nội dung sửa chữa</th><th>Giá trị khái toán (tr.đ)</th><th>Thời gian</th><th>Mã CT</th></tr></thead><tbody>${trs}</tbody></table>`;
     }
-    else if (type === 'bm07') {
+    if (type === 'bm07') {
       const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td>${r.Ten_Hang_Muc || ''}</td><td class="text-center">${r.Ma_Tai_San || ''}</td><td>${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.07-SCTX</div>
+      return `<div class="bm-tag">Biểu mẫu BM.07-SCTX</div>
         <div class="page-title">PHƯƠNG ÁN KỸ THUẬT - DỰ TOÁN SCTX</div>
         <div class="sub-title">Công trình: ${tenCT}<br><i>(Mã CT: ${maCT})</i></div>
         <p class="text-center"><b>Giá trị dự toán: ${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>)</p>
         <table class="data-table"><thead><tr><th>TT</th><th>Hạng mục</th><th>Mã tài sản</th><th>Tên vật tư</th><th>ĐVT</th><th>SL Mới</th><th>SL Thu hồi</th></tr></thead><tbody>${trs}</tbody></table>`;
     }
-    else if (type === 'bm08') {
-      html = `<div class="bm-tag">Biểu mẫu BM.08-SCTX</div>` +
+    if (type === 'bm08') {
+      return `<div class="bm-tag">Biểu mẫu BM.08-SCTX</div>` +
         getHeader('CÔNG TY', 'ĐIỆN LỰC QUẢNG NGÃI', 'ĐIỆN LỰC BÌNH SƠN', '[CẦN BỔ SUNG]/QĐ-ĐLBS', `Bình Sơn, ngày ${ngay} tháng ${thang} năm ${nam}`) +
         `<div class="page-title">QUYẾT ĐỊNH</div><div class="sub-title">Về việc phê duyệt PAKT - Dự toán SCTX: ${tenCT}</div>
         <p><b>Điều 1.</b> Phê duyệt PAKT công trình <b>${tenCT}</b> (Mã CT: ${maCT}).<br>
         <b>Điều 2.</b> Giá trị dự toán (Mới - Thu hồi): <b>${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>).<br>
-        - Vật tư mới: ${fmtMoney(tongMoi)} đồng | Vật tư thu hồi: ${fmtMoney(tongTH)} đồng | Nhân công: 0 đồng.</p>
+- Vật tư mới: ${fmtMoney(tongMoi)} đồng | Vật tư thu hồi: ${fmtMoney(tongTH)} đồng | Nhân công: 0 đồng.</p>
         <table class="sign-table"><tr><td class="left"><b><i>Nơi nhận:</i></b><br>- Lưu: VT, KHKT.</td><td><b>TRƯỞNG ĐƠN VỊ</b><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
     }
-    else if (type === 'bm09') {
+    if (type === 'bm09') {
       const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td>${r.Ten_Hang_Muc || ''} - ${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney(r.Don_Gia_Moi)}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.09-SCTX</div><div class="sub-title">BẢNG XÁC ĐỊNH GIÁ TRỊ KHỐI LƯỢNG CÔNG VIỆC HOÀN THÀNH</div>
+      return `<div class="bm-tag">Biểu mẫu BM.09-SCTX</div><div class="sub-title">BẢNG XÁC ĐỊNH GIÁ TRỊ KHỐI LƯỢNG CÔNG VIỆC HOÀN THÀNH</div>
         <table class="data-table"><thead><tr><th>TT</th><th>Nội dung / vật tư</th><th>ĐVT</th><th>KL Dự toán</th><th>KL Hoàn thành</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${trs}
         <tr><td colspan="6" class="text-center"><b>TỔNG CỘNG (MỚI)</b></td><td class="text-right"><b>${fmtMoney(tongMoi)}</b></td></tr></tbody></table>
         <p><b>Giá trị quyết toán (trừ thu hồi ${fmtMoney(tongTH)} đồng): ${fmtMoney(giaDuToan)} đồng.</b></p>`;
     }
-    else if (type === 'bm10') {
+    if (type === 'bm10') {
       const trs = rows.map((r, i) => `<tr><td class="text-center">${i+1}</td><td class="text-center">${r.Ma_Vat_Tu || ''}</td><td>${r.Ten_Vat_Tu || ''}</td><td class="text-center">${r.DVT || ''}</td><td class="text-center">${r.SL_Moi || 0}</td><td class="text-right">${fmtMoney((Number(r.SL_Moi)||0)*(Number(r.Don_Gia_Moi)||0))}</td><td class="text-center">${r.SL_Thu_Hoi || 0}</td><td class="text-right">${fmtMoney((Number(r.SL_Thu_Hoi)||0)*(Number(r.Don_Gia_Thu_Hoi)||0))}</td></tr>`).join('');
-      html = `<div class="bm-tag">Biểu mẫu BM.10-SCTX</div><div class="sub-title">BẢNG QUYẾT TOÁN VẬT TƯ - THÁNG ${thang} NĂM ${nam}</div>
+      return `<div class="bm-tag">Biểu mẫu BM.10-SCTX</div><div class="sub-title">BẢNG QUYẾT TOÁN VẬT TƯ - THÁNG ${thang} NĂM ${nam}</div>
         <table class="data-table"><thead><tr><th>TT</th><th>Mã VT</th><th>Tên vật tư</th><th>ĐVT</th><th>SL Xuất</th><th>TT Xuất</th><th>SL Thu hồi</th><th>TT Thu hồi</th></tr></thead><tbody>${trs}</tbody></table>`;
     }
-    else if (type === 'bm11') {
-      html = `<div class="bm-tag">Biểu mẫu BM.11-SCTX</div><div class="page-title">THANH LÝ HỢP ĐỒNG</div>
+    if (type === 'bm11') {
+      return `<div class="bm-tag">Biểu mẫu BM.11-SCTX</div><div class="page-title">THANH LÝ HỢP ĐỒNG</div>
         <div class="sub-title">Công trình: ${tenCT} (${maCT})</div>
         <p>Giá trị quyết toán: <b>${fmtMoney(giaDuToan)} đồng</b> (<i>${docSoTien(giaDuToan)}</i>).</p>
         <table class="sign-table"><tr><td><b>ĐẠI DIỆN BÊN B</b><br><br><br>[CẦN BỔ SUNG]</td><td><b>ĐẠI DIỆN BÊN A</b><br><br><br><b>Lê Thanh Tùng</b></td></tr></table>`;
     }
-
-    preview.innerHTML = html;
+    return '';
   }
 
+  function renderForm(type) {
+    currentFormType = type;
+    document.querySelectorAll('#actionArea .btn').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.getElementById('btn-' + type);
+    if (activeBtn) activeBtn.classList.add('active');
+    document.getElementById('preview').innerHTML = generateFormHTML(type);
+  }
+
+  function getBaseWordStyle() {
+    return `
+      body { font-family: 'Times New Roman', serif; font-size: 13pt; line-height: 1.35; }
+      table.data-table { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
+      table.data-table th, table.data-table td { border: 1px solid #000; padding: 4px; }
+      table.doc-header, table.sign-table, table.member-table { width: 100%; border: none; border-collapse: collapse; }
+      table.doc-header td, table.sign-table td { text-align: center; border: none; vertical-align: top; }
+      table.member-table td { border: none; text-align: left; padding: 2px 4px; }
+      table.sign-table td.left { text-align: left; }
+      .bm-tag { text-align: right; font-weight: bold; }
+      .page-title { text-align: center; font-weight: bold; font-size: 13.5pt; }
+      .sub-title { text-align: center; font-weight: bold; }
+      .italic-center { text-align: center; font-style: italic; }
+      .nowrap { white-space: nowrap; }
+      .line-short { width: 42%; border-bottom: 1px solid #000; margin: 2px auto 4px; height: 1px; }
+      .line-full { width: 60%; border-bottom: 1px solid #000; margin: 2px auto 4px; height: 1px; }
+      .line-title { width: 32%; border-bottom: 1px solid #000; margin: 3px auto 10px; height: 1px; }
+      .indent { text-indent: 28px; }
+      .text-right { text-align: right; }
+      .text-center { text-align: center; }
+    `;
+  }
+
+  // Xuất 1 biểu mẫu đang xem
   function exportToWord() {
     const content = document.getElementById('preview').innerHTML;
-    const isLandscape = (currentFormType === 'bm03' || currentFormType === 'bm06' || currentFormType === 'bm09' || currentFormType === 'bm10');
+    const isLandscape = LANDSCAPE_FORMS.includes(currentFormType);
     const pageCSS = isLandscape
       ? '@page Section1 { size: 297mm 210mm; margin: 15mm 15mm 15mm 20mm; mso-page-orientation: landscape; } div.Section1 { page: Section1; }'
       : '@page Section1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; } div.Section1 { page: Section1; }';
-    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>${pageCSS} body{font-family:'Times New Roman',serif;font-size:13pt;line-height:1.35;} table.data-table{border-collapse:collapse;width:100%;font-size:10.5pt;} table.data-table th,table.data-table td{border:1px solid #000;padding:4px;} table.doc-header,table.sign-table,table.member-table{width:100%;border:none;border-collapse:collapse;} table.doc-header td,table.sign-table td{text-align:center;border:none;vertical-align:top;} table.member-table td{border:none;text-align:left;padding:2px 4px;} table.sign-table td.left{text-align:left;} .bm-tag{text-align:right;font-weight:bold;} .page-title{text-align:center;font-weight:bold;font-size:13.5pt;} .sub-title{text-align:center;font-weight:bold;} .italic-center{text-align:center;font-style:italic;} .nowrap{white-space:nowrap;} .line-short{width:42%;border-bottom:1px solid #000;margin:2px auto 4px;height:1px;} .line-full{width:60%;border-bottom:1px solid #000;margin:2px auto 4px;height:1px;} .line-title{width:32%;border-bottom:1px solid #000;margin:3px auto 10px;height:1px;} .indent{text-indent:28px;} .text-right{text-align:right;} .text-center{text-align:center;}</style></head><body><div class='Section1'>`;
+    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>${pageCSS} ${getBaseWordStyle()}</style></head><body><div class='Section1'>`;
     const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(header + content + '</div></body></html>');
     const link = document.createElement('a');
     link.href = source;
@@ -404,8 +430,40 @@ index.html
     link.click();
   }
 
+  // MỚI: Xuất gộp trọn bộ 11 biểu mẫu (BM.01 -> BM.11) trong 1 lần bấm
+  function exportAllFormsToWord() {
+    const pageCSS = `
+      @page PortraitSec { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; mso-page-orientation: portrait; }
+      @page LandscapeSec { size: 297mm 210mm; margin: 15mm 15mm 15mm 20mm; mso-page-orientation: landscape; }
+      div.PortraitSec { page: PortraitSec; }
+      div.LandscapeSec { page: LandscapeSec; }
+    `;
+
+    let bodyHTML = '';
+    ALL_FORMS.forEach((formType, idx) => {
+      const secClass = LANDSCAPE_FORMS.includes(formType) ? 'LandscapeSec' : 'PortraitSec';
+      const pageBreak = idx > 0 ? `<br clear="all" style="mso-special-character:line-break; page-break-before:always;" />` : '';
+      bodyHTML += `${pageBreak}<div class="${secClass}">${generateFormHTML(formType)}</div>`;
+    });
+
+    const rows = parsedRows.length ? parsedRows : defaultSample;
+    const rawMaCT = (rows[0].Ma_Cong_Trinh || 'SCTX').replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>${pageCSS} ${getBaseWordStyle()}</style></head><body>${bodyHTML}</body></html>`;
+    const blob = new Blob(['\ufeff' + fullDoc], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Tron_Bo_11_BM_SCTX_${rawMaCT}.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showStatus(`Đã xuất trọn bộ 11 biểu mẫu (BM.01 đến BM.11) vào file: Tron_Bo_11_BM_SCTX_${rawMaCT}.doc`, false);
+  }
+
   renderForm('bm01');
 </script>
 </body>
 </html>
-Đang hiển thị index.html.
